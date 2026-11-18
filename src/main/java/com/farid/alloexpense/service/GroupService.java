@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -63,6 +64,11 @@ public class GroupService {
 
         if (!payer.getGroup().getId().equals(groupId)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Payer does not belong to this group");
+        }
+
+        List<Long> beneficiaryIds = request.getBeneficiaryParticipantIds();
+        if (new HashSet<>(beneficiaryIds).size() != beneficiaryIds.size()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Duplicate beneficiary participant IDs are not allowed");
         }
 
         Expense expense = new Expense();

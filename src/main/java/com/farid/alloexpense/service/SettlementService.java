@@ -55,6 +55,7 @@ public class SettlementService {
                 .divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP);
         BigDecimal grandTotal = totalExpenses.add(serviceChargeAmount);
 
+        normalizeToCents(balance);
         List<SettlementResponse.DebtEntry> settlements = computeSettlements(balance, nameById);
 
         return new SettlementResponse(
@@ -66,6 +67,43 @@ public class SettlementService {
                 grandTotal.setScale(2, RoundingMode.HALF_UP),
                 settlements
         );
+    }
+
+    /**
+     * Rounds every balance to cents, then absorbs the rounding residual so the
+     * balances sum to exactly zero and the settlement payments reconcile to the cent.
+     * The residual is charged to a participant on the opposite side of the residual's
+     * sign (a debtor when the rounded total is positive), the largest one by magnitude.
+     */
+    void normalizeToCents(Map<Long, BigDecimal> balance) {
+        BigDecimal sum = BigDecimal.ZERO;
+        for (Map.Entry<Long, BigDecimal> entry : balance.entrySet()) {
+            BigDecimal rounded = entry.getValue().setScale(2, RoundingMode.HALF_UP);
+            entry.setValue(rounded);
+            sum = sum.add(rounded);
+        }
+        if (sum.signum() == 0) return;
+
+        int wantedSign = -sum.signum();
+        Long targetId = null;
+        BigDecimal target = BigDecimal.ZERO;
+        for (Map.Entry<Long, BigDecimal> entry : balance.entrySet()) {
+            BigDecimal v = entry.getValue();
+            if (v.signum() == wantedSign && (targetId == null || v.abs().compareTo(target.abs()) > 0)) {
+                targetId = entry.getKey();
+                target = v;
+            }
+        }
+        if (targetId == null) {
+            // Fallback: no participant on the opposite side; adjust the largest balance overall.
+            for (Map.Entry<Long, BigDecimal> entry : balance.entrySet()) {
+                if (targetId == null || entry.getValue().abs().compareTo(target.abs()) > 0) {
+                    targetId = entry.getKey();
+                    target = entry.getValue();
+                }
+            }
+        }
+        balance.put(targetId, target.subtract(sum));
     }
 
     List<SettlementResponse.DebtEntry> computeSettlements(Map<Long, BigDecimal> balance, Map<Long, String> nameById) {

@@ -1,0 +1,25 @@
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: allo_expense
+      MYSQL_USER: allo
+      MYSQL_PASSWORD: allo
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  app:
+    build: .
+    ports:
+      - "4110:4110"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/allo_expense?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Jakarta
+      SPRING_DATASOURCE_USERNAME: allo
+      SPRING_DATASOURCE_PASSWORD: allo
+    depends_on:
+      db:
+        condition: service_healthy

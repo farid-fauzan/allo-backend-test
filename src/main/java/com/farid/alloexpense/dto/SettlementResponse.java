@@ -1,5 +1,6 @@
 package com.farid.alloexpense.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -27,7 +28,9 @@ public class SettlementResponse {
     public Long getGroupId() { return groupId; }
     public String getGroupName() { return groupName; }
     public BigDecimal getTotalExpenses() { return totalExpenses; }
+    @JsonProperty("service_charge_pct")
     public int getServiceChargePct() { return serviceChargePct; }
+    @JsonProperty("service_charge_amount")
     public BigDecimal getServiceChargeAmount() { return serviceChargeAmount; }
     public BigDecimal getGrandTotal() { return grandTotal; }
     public List<DebtEntry> getSettlements() { return settlements; }
