@@ -20,7 +20,7 @@ public class AddExpenseRequest {
     private Long paidByParticipantId;
 
     @NotEmpty(message = "At least one beneficiary is required")
-    private List<Long> beneficiaryParticipantIds;
+    private List<@NotNull(message = "Beneficiary participant ID must not be null") Long> beneficiaryParticipantIds;
 
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
